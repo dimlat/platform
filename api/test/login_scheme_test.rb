@@ -12,7 +12,9 @@ class LoginSchemeTest < Minitest::Test
 
   def test_header_wins_only_when_the_organization_exists
     assert_equal 'acme', Auth::LoginScheme.resolve(header: 'acme', schemes: %w[acme test-corp])
+    assert_equal 'acme', Auth::LoginScheme.resolve(header: '  acme  ', schemes: %w[acme test-corp])
     assert_equal 'test-corp', Auth::LoginScheme.resolve(header: 'missing', schemes: %w[test-corp])
+    assert_equal 'test-corp', Auth::LoginScheme.resolve(header: '   ', schemes: %w[test-corp])
   end
 
   def test_falls_back_to_the_oldest_scheme_when_the_demo_scheme_is_absent
