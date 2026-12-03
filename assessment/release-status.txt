@@ -1,0 +1,5 @@
+BLOCKED
+Reporting checks pass. This version is still not releasable.
+The candidate interview (microphone, websocket, model) has not been executed.
+Background jobs other than fit/gap still run with no tenant set, so the scope falls open.
+Owner: dimlat. Do not flip this file to RELEASABLE until those two are closed or explicitly accepted in assessment/03-release-decision.md.

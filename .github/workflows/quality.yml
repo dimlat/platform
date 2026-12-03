@@ -1,0 +1,47 @@
+name: Quality gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  definition-of-ready:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require spec, acceptance criteria, and a design plan
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash bin/check_definition_of_ready.sh
+      - name: Require a test when application code changes
+        run: bash bin/check_change_has_test.sh "origin/${{ github.base_ref }}"
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run regression checks
+        run: bash bin/quality-checks.sh
+
+  release-status:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish releasable or blocked
+        run: |
+          {
+            echo "## $(head -n 1 assessment/release-status.txt)"
+            echo
+            tail -n +2 assessment/release-status.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          bash bin/release-status.sh
