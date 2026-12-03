@@ -369,6 +369,18 @@ end
 puts "  Done — #{B7_SKILLS.size} skills seeded."
 puts ""
 
+puts "== Seeding local admin =="
+admin_email = "admin@example.com"
+admin_password = "password1234"
+admin = User.find_by(email: admin_email)
+if admin
+  puts "  Admin already exists: #{admin.email} (skipped)"
+else
+  User.create!(email: admin_email, password: admin_password, role: "admin")
+  puts "  Created admin: #{admin_email} / #{admin_password}"
+end
+puts ""
+
 # ── Print usage instructions ──────────────────────────────────────────────────
 
 org = ActiveRecord::Base.connection.select_one(

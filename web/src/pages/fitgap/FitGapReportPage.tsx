@@ -9,6 +9,8 @@ import { portfoliosApi } from "@/services/portfolios";
 import { sessionsApi } from "@/services/sessions";
 import { usePolling } from "@/hooks/usePolling";
 import { ArrowLeft, Download, Loader2, RefreshCw, Zap } from "lucide-react";
+import { LEVEL_LABELS } from "@/utils/constants";
+import { effectiveLevel } from "@/utils/fitGapContract.js";
 import type { FitGapReport, Portfolio } from "@/types";
 
 export default function FitGapReportPage() {
@@ -168,10 +170,22 @@ export default function FitGapReportPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Culture &amp; Competency Fit</CardTitle>
             </CardHeader>
-            <CardContent className="px-4 pb-4">
-              <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">
-                {report.culture_narrative || report.overall_narrative}
-              </p>
+            <CardContent className="px-4 pb-4 space-y-3">
+              {report.culture_narrative && (
+                <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">
+                  {report.culture_narrative}
+                </p>
+              )}
+              {report.overall_narrative && (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Hiring recommendation
+                  </p>
+                  <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">
+                    {report.overall_narrative}
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -189,15 +203,21 @@ export default function FitGapReportPage() {
                 <CardContent className="px-4 pb-4 space-y-2">
                   {portfolio.skills
                     .filter((s) => s.is_discovered)
-                    .map((s) => (
+                    .map((s) => {
+                      const override = portfolio.overrides.find((o) => o.portfolio_skill_id === s.id);
+                      const level = effectiveLevel(s.ai_level, override?.override_level);
+                      const levelLabel = typeof level === "number" ? (LEVEL_LABELS[level] ?? `L${level}`) : String(level);
+                      return (
                       <div key={s.id} className="text-sm flex items-center gap-2">
                         <span className="font-medium">{s.skill_label}</span>
                         <span className="text-muted-foreground">
-                          {s.ai_level} ({s.ai_confidence?.toLowerCase() === "low" ? "low confidence" : "confirmed"})
+                          {levelLabel} ({s.ai_confidence?.toLowerCase() === "low" ? "low confidence" : "confirmed"})
+                          {override ? " ✏" : ""}
                         </span>
                         <span className="text-xs text-muted-foreground">— Not required for this role, may be additive.</span>
                       </div>
-                    ))}
+                      );
+                    })}
                 </CardContent>
               </Card>
             </>

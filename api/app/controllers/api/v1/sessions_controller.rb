@@ -119,13 +119,15 @@ module Api
         session = Session.unscoped.find_by(invite_token: params[:token])
         return json_error("Invalid or expired invite token", :not_found) unless session
 
-        return json_response(ended: true, message: "Session already ended") if session.ended?
+        return json_response(ended: true, end_reason: session.end_reason, message: "Session already ended") if session.ended?
 
-        # No coverage re-check here. The backend WS already verified all_covered
-        # before sending preparing_to_end. Re-checking here caused false negatives
-        # (timing gap between WS detection and HTTP call) that stalled auto-end.
-        Sessions::EndHandler.new(session).call(reason: 'all_covered')
-        json_response(ended: true, message: "Session ended")
+        # Still end the session. The reason must match coverage, otherwise a
+        # candidate who calls this early is stored as fully assessed.
+        reason = Sessions::AudioComplete.end_reason(
+          all_covered: Coverage::MapInjector.new(session).all_covered?
+        )
+        Sessions::EndHandler.new(session).call(reason: reason)
+        json_response(ended: true, end_reason: reason, message: "Session ended")
       end
 
       # GET /sessions/:token/candidate  — no JWT, invite token in URL

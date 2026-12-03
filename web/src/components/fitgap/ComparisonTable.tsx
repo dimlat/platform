@@ -1,4 +1,5 @@
 import { LEVEL_LABELS, FIT_GAP_RESULT_LABELS, FIT_GAP_RESULT_CLASSES } from "@/utils/constants";
+import { comparisonView } from "@/utils/fitGapContract.js";
 import { cn } from "@/lib/utils";
 import type { SkillComparison } from "@/types";
 
@@ -43,17 +44,19 @@ export default function ComparisonTable({ comparisons }: ComparisonTableProps) {
             </tr>
           </thead>
           <tbody>
-            {comparisons.map((c, i) => (
+            {comparisons.map((c, i) => {
+              const view = comparisonView(c);
+              return (
               <tr key={i} className="border-b last:border-0">
                 <td className="px-4 py-2.5">{c.skill_label}</td>
                 <td className="px-4 py-2.5 text-center text-muted-foreground">
-                  {LEVEL_LABELS[c.required_level]}
+                  {view.requiredLevel != null ? (LEVEL_LABELS[view.requiredLevel] ?? `L${view.requiredLevel}`) : "—"}
                 </td>
                 <td className="px-4 py-2.5 text-center">
                   {c.candidate_level != null ? (
                     <span>
                       {LEVEL_LABELS[c.candidate_level]}
-                      {c.is_override && <span className="text-xs text-muted-foreground ml-1">✏</span>}
+                      {view.isOverride && <span className="text-xs text-muted-foreground ml-1">✏</span>}
                     </span>
                   ) : (
                     <span className="text-muted-foreground">—</span>
@@ -63,7 +66,8 @@ export default function ComparisonTable({ comparisons }: ComparisonTableProps) {
                   <ResultBadge comparison={c} />
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

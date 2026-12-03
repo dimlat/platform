@@ -22,10 +22,13 @@ module Api
       private
 
       def resolve_scheme
-        request.headers['X-Tenant-Scheme'].presence ||
-          ActiveRecord::Base.connection.select_value(
-            'SELECT scheme FROM organizations LIMIT 1'
-          ) || 'test-corp'
+        schemes = ActiveRecord::Base.connection.select_values(
+          'SELECT scheme FROM organizations ORDER BY id ASC'
+        )
+        Auth::LoginScheme.resolve(
+          header: request.headers['X-Tenant-Scheme'],
+          schemes: schemes
+        )
       end
     end
   end

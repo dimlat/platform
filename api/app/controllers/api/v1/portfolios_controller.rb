@@ -113,12 +113,15 @@ module Api
           return json_error("Portfolio is not ready (status: #{portfolio.generation_status})", :unprocessable_entity)
         end
 
-        # Return cached report if it exists and portfolio has no new overrides
         existing = FitGapReport.find_by(portfolio_id: portfolio.id, vacancy_id: vacancy.id)
-        if existing
+        if existing && !FitGap::Freshness.stale?(
+          generated_at: existing.generated_at,
+          override_ats: portfolio.assessor_overrides.pluck(:overridden_at)
+        )
           return json_response(report: fit_gap_json(existing))
         end
 
+        existing&.destroy
         FitGapGeneratorWorker.perform_async(portfolio.id, vacancy.id)
         render json: { status: "generating", message: "Fit/gap report generation queued" }, status: :accepted
       rescue ActiveRecord::RecordNotFound
