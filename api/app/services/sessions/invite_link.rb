@@ -8,6 +8,7 @@ module Sessions
     module_function
 
     def build(token, env = ENV)
+      # Deployed environments must set WEB_BASE_URL. The constant is only a local default.
       base = env['WEB_BASE_URL'].to_s.strip
       base = DEFAULT_WEB_BASE if base.empty?
       "#{base.chomp('/')}/interview/#{token}"
